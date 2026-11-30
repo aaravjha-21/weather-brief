@@ -143,4 +143,4 @@ This runs at 7:30 AM on weekdays and adds that day's brief to `logs/briefs.txt`.
 
 ## Demo
 
-[Video walkthrough](PASTE-YOUR-UNLISTED-YOUTUBE-LINK-HERE)
+[Video walkthrough](https://www.youtube.com/watch?v=11fID6beorg)
