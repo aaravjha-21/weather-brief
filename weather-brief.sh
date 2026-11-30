@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # weather-brief.sh - tells you if you need an umbrella or jacket today.
-# Usage (from the project folder): ./weather-brief.sh [--refresh] [--help]
+# Usage (from the project folder): ./weather-brief.sh [--refresh] [--save] [--help]
 #
 # Steps: read config -> fetch forecast -> parse numbers -> print advice
 
@@ -8,19 +8,25 @@ CONFIG="config/config.txt"
 
 # --- 1. Read the option ---
 if [ "$1" = "--help" ]; then
-    echo "Usage: ./weather-brief.sh [--refresh] [--help]"
+    echo "Usage: ./weather-brief.sh [--refresh] [--save] [--help]"
     echo "  --refresh   download a new forecast instead of using the saved one"
+    echo "  --save      add the brief to logs/briefs.txt instead of printing it"
     echo "Change your location and limits in $CONFIG"
     exit 0
 fi
 
 REFRESH=""
+SAVE="no"
 OPTION_OK="no"
 if [ "$1" = "" ]; then
     OPTION_OK="yes"
 fi
 if [ "$1" = "--refresh" ]; then
     REFRESH="--refresh"
+    OPTION_OK="yes"
+fi
+if [ "$1" = "--save" ]; then
+    SAVE="yes"
     OPTION_OK="yes"
 fi
 if [ $OPTION_OK = "no" ]; then
@@ -68,7 +74,7 @@ LOW=$(echo $NUMBERS | awk '{print $2}')
 RAIN=$(echo $NUMBERS | awk '{print $3}')
 WIND=$(echo $NUMBERS | awk '{print $4}')
 
-# --- 5. Print the brief ---
+# --- 5. Print (or save) the brief ---
 # ANSI color codes: cyan title on rainy days, yellow otherwise.
 COLOR="\033[1;33m"
 if [ $RAIN -ge $RAIN_LIMIT ]; then
@@ -76,6 +82,24 @@ if [ $RAIN -ge $RAIN_LIMIT ]; then
 fi
 RESET="\033[0m"
 
-echo -e "${COLOR}Weather Brief - $(date)${RESET}"
-echo "High $HIGH°F | Low $LOW°F | Rain $RAIN% | Wind $WIND mph"
-./src/recommend.sh $LOW $RAIN $WIND $RAIN_LIMIT $COLD_LIMIT $WIND_LIMIT
+# No colors when saving: in a text file they'd show up as junk like [1;36m
+if [ $SAVE = "yes" ]; then
+    COLOR=""
+    RESET=""
+fi
+
+# Write the brief to a file first, so it can either be shown or saved.
+BRIEF="cache/latest_brief.txt"
+echo -e "${COLOR}Weather Brief - $(date)${RESET}" > $BRIEF
+echo "High $HIGH°F | Low $LOW°F | Rain $RAIN% | Wind $WIND mph" >> $BRIEF
+./src/recommend.sh $LOW $RAIN $WIND $RAIN_LIMIT $COLD_LIMIT $WIND_LIMIT >> $BRIEF
+
+if [ $SAVE = "no" ]; then
+    cat $BRIEF
+fi
+
+if [ $SAVE = "yes" ]; then
+    mkdir logs 2> /dev/null    # 2> /dev/null hides "already exists"
+    cat $BRIEF >> logs/briefs.txt
+    echo "" >> logs/briefs.txt
+fi

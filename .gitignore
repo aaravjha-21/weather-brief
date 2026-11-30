@@ -1,3 +1,4 @@
 # The forecast cache is regenerated on demand and should not be committed.
 cache/*
 !cache/.gitkeep
+logs/
