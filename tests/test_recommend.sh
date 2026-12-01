@@ -1,3 +1,9 @@
+#!/usr/bin/env bash
+# Try different weather conditions using the same limits.
+
+echo "Rainy day (expect umbrella):"
+./src/recommend.sh 60 70 5 40 50 15
+
 echo "Cold morning (expect jacket):"
 ./src/recommend.sh 38 10 5 40 50 15
 

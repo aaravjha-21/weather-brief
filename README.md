@@ -122,6 +122,15 @@ Open your crontab with `crontab -e` and add this line, replacing the path with w
 
 This runs at 7:30 AM on weekdays and adds that day's brief to `logs/briefs.txt`.
 
+## Testing
+
+Run the recommendation tests with:
+
+    bash tests/test_recommend.sh
+
+The tests cover different weather conditions, values right at
+the limits, and days when multiple warnings are needed.
+
 ## Roadmap
 
 **MVP**
