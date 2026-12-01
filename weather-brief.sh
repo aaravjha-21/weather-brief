@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Main script for getting today's weather and printing a quick brief.
+# Gets today's weather and gives advice before heading outside.
+# few tweaks after inital code
 
 CONFIG="config/config.txt"
 
@@ -14,52 +15,52 @@ fi
 REFRESH=""
 SAVE="no"
 
-case "$1" in
-    "")
-        ;;
-    "--refresh")
-        REFRESH="--refresh"
-        ;;
-    "--save")
-        SAVE="yes"
-        ;;
-    *)
-        echo "Error: unknown option $1 (try --help)"
-        exit 1
-        ;;
-esac
-
-# Read the location and weather limits from the config.
-if [ ! -f "$CONFIG" ]; then
-    echo "Error: can't find $CONFIG"
+if [ "$1" = "--refresh" ]; then
+    REFRESH="--refresh"
+elif [ "$1" = "--save" ]; then
+    SAVE="yes"
+elif [ "$1" != "" ]; then
+    echo "Error: unknown option $1 (try --help)"
     exit 1
 fi
 
+# Get the coordinates and limits from config.txt.
 LAT=$(grep "^LAT=" "$CONFIG" | sed 's/LAT=//')
 LON=$(grep "^LON=" "$CONFIG" | sed 's/LON=//')
 RAIN_LIMIT=$(grep "^RAIN_CHANCE_THRESHOLD=" "$CONFIG" | sed 's/RAIN_CHANCE_THRESHOLD=//')
 COLD_LIMIT=$(grep "^COLD_TEMP_F=" "$CONFIG" | sed 's/COLD_TEMP_F=//')
 WIND_LIMIT=$(grep "^WINDY_MPH=" "$CONFIG" | sed 's/WINDY_MPH=//')
 
-if [ -z "$LAT" ] || [ -z "$LON" ] || [ -z "$RAIN_LIMIT" ] || [ -z "$COLD_LIMIT" ] || [ -z "$WIND_LIMIT" ]; then
+COUNT=$(echo "$LAT $LON $RAIN_LIMIT $COLD_LIMIT $WIND_LIMIT" | wc -w)
+
+if [ "$COUNT" -ne 5 ]; then
     echo "Error: $CONFIG is missing one or more settings"
     exit 1
 fi
 
-# Get the forecast first, then pull out the numbers we need.
-if ! FORECAST_FILE=$(./src/fetch_weather.sh "$LAT" "$LON" "$REFRESH"); then
+FORECAST_FILE=$(./src/fetch_weather.sh "$LAT" "$LON" "$REFRESH")
+ERROR=$(echo "$FORECAST_FILE" | grep -c "^Error:")
+
+if [ "$ERROR" -gt 0 ]; then
     echo "$FORECAST_FILE"
     exit 1
 fi
 
-if ! NUMBERS=$(./src/parse_weather.sh "$FORECAST_FILE"); then
+NUMBERS=$(./src/parse_weather.sh "$FORECAST_FILE")
+ERROR=$(echo "$NUMBERS" | grep -c "^Error:")
+
+if [ "$ERROR" -gt 0 ]; then
     echo "$NUMBERS"
     exit 1
 fi
 
-read -r HIGH LOW RAIN WIND <<< "$NUMBERS"
+# The parser returns the four numbers on one line.
+HIGH=$(echo "$NUMBERS" | awk '{print $1}')
+LOW=$(echo "$NUMBERS" | awk '{print $2}')
+RAIN=$(echo "$NUMBERS" | awk '{print $3}')
+WIND=$(echo "$NUMBERS" | awk '{print $4}')
 
-# Use cyan instead of yellow if rain is likely.
+# Switch to cyan if rain reaches the limit.
 COLOR="\033[1;33m"
 
 if [ "$RAIN" -ge "$RAIN_LIMIT" ]; then
@@ -68,7 +69,7 @@ fi
 
 RESET="\033[0m"
 
-# Don't put color codes in the saved log.
+# Keep the log readable without terminal colors.
 if [ "$SAVE" = "yes" ]; then
     COLOR=""
     RESET=""
@@ -76,8 +77,7 @@ fi
 
 BRIEF="cache/latest_brief.txt"
 
-printf '%b\n' "${COLOR}Weather Brief - $(date)${RESET}" > "$BRIEF"
-
+echo -e "${COLOR}Weather Brief - $(date)${RESET}" > "$BRIEF"
 echo "High $HIGH°F | Low $LOW°F | Rain $RAIN% | Wind $WIND mph" >> "$BRIEF"
 
 ./src/recommend.sh "$LOW" "$RAIN" "$WIND" "$RAIN_LIMIT" "$COLD_LIMIT" "$WIND_LIMIT" >> "$BRIEF"
