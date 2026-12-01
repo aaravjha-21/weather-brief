@@ -150,6 +150,7 @@ the limits, and days when multiple warnings are needed.
 - [ ] Multiple saved locations
 - [ ] Severe weather alerts
 
+
 ## Demo
 
-[Video walkthrough](https://www.youtube.com/watch?v=11fID6beorg)
+[Video walkthrough](https://youtu.be/eXaf_7Vs6f4)
