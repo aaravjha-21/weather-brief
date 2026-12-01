@@ -22,7 +22,9 @@ WIND=$(jq '.daily.wind_speed_10m_max[0]' "$FILE" 2>/dev/null | sed 's/\..*//')
 NUMBERS="$HIGH $LOW $RAIN $WIND"
 
 # Check that all four values are whole numbers before passing them back.
-if ! echo "$NUMBERS" | grep -qE '^-?[0-9]+ -?[0-9]+ -?[0-9]+ -?[0-9]+$'; then
+VALID=$(echo "$NUMBERS" | grep -c -E '^-?[0-9]+ -?[0-9]+ -?[0-9]+ -?[0-9]+$')
+
+if [ "$VALID" -eq 0 ]; then
     echo "Error: couldn't read the forecast in $FILE"
     exit 1
 fi
